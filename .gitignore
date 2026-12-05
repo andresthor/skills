@@ -7,7 +7,7 @@
 # agent-local config
 .claude/settings.local.json
 .claude/skills/
-CLAUDE.local.md
+/CLAUDE.local.md
 .context/
 
 # editors
