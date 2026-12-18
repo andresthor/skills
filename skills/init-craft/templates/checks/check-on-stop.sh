@@ -38,14 +38,20 @@ if [ ! -f scripts/check.sh ]; then
   exit 0
 fi
 
-state=${TMPDIR:-/tmp}/check-on-stop
-mkdir -p "$state" 2>/dev/null
+# Per user: without a writable counter the 3-try cap can't hold, so the session may stop.
+state=${TMPDIR:-/tmp}/check-on-stop-$(id -u)
+if ! mkdir -p "$state" 2>/dev/null || [ ! -w "$state" ] || [ ! -O "$state" ]; then
+  note "skipped scripts/check.sh: no private state dir at $state"
+  report_check
+  exit 0
+fi
 tries_file=$state/${session:-none}.tries
 pass_file=$state/${session:-none}.passed
 
+tree() { { git rev-parse HEAD; git diff HEAD; git ls-files -o --exclude-standard | while IFS= read -r f; do cksum "$f"; done; } 2>/dev/null | cksum; }
+
 # Same tree as the last passing run: nothing to check again.
-fingerprint=$( { git rev-parse HEAD; git diff HEAD; git ls-files -o --exclude-standard | while IFS= read -r f; do cksum "$f"; done; } 2>/dev/null | cksum)
-if [ -f "$pass_file" ] && [ "$(cat "$pass_file")" = "$fingerprint" ]; then
+if [ -f "$pass_file" ] && [ "$(cat "$pass_file")" = "$(tree)" ]; then
   report_check
   exit 0
 fi
@@ -55,7 +61,8 @@ out=$($runner bash scripts/check.sh 2>&1)
 status=$?
 
 if [ "$status" -eq 0 ]; then
-  printf '%s\n' "$fingerprint" >"$pass_file"
+  # Taken after the run, so a check that writes files (a formatter, a build) still matches next time.
+  tree >"$pass_file"
   rm -f "$tries_file"
   report_check
   exit 0
@@ -69,7 +76,7 @@ if [ "$tries" -ge "$max_tries" ]; then
   report_check
   exit 0
 fi
-echo "$tries" >"$tries_file"
+echo "$tries" >"$tries_file" 2>/dev/null || exit 0
 
 printf '%s\n' "$out" | tail -n 60 >&2
 echo "scripts/check.sh failed (try $tries of $max_tries). Fix what it reports, then finish your turn." >&2

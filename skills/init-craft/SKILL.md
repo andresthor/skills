@@ -42,6 +42,7 @@ Scripts live in `scripts/` next to this file. The skill directory is usually a s
    - `bin/hooks/pre-commit` is a short `sh` script that runs the checks the repo already has and stops at the first failure: for example `pnpm typecheck && pnpm lint`, `uv run ruff check . && uv run pyright`, `go vet ./... && go test ./...`, `cargo clippy -- -D warnings`. Take the commands from where the repo defines them (package scripts, a Makefile or justfile, the CI workflow). Do not invent checks the repo does not run. Put the faster check first, unless one check installs something the other needs.
    - Add `bin/hooks/commit-msg` only if the repo checks messages. A repo with nothing to check gets no gate; status then shows `-` for the gates and one `warn`.
    - Copy `templates/hooks/install` to `bin/hooks/install`. It wires the gate into a fresh clone. Call it from whatever the repo already runs after cloning: the `prepare` script in `package.json` (`sh bin/hooks/install || true`, replacing any `git config core.hooksPath ...`), a `setup` target in the Makefile or justfile, or one line in the README.
+   - For repos where agents work unattended, also offer the checks in [Checks that send an agent back](#checks-that-send-an-agent-back-optional).
    - Commit this before step 6. In a Node repo whose `prepare` still sets `core.hooksPath`, any dependency install sets it again and silently disables the local hooks.
 6. **Hooks and worktrees.** `sh <skill>/scripts/hooks.sh <repo> --dry-run`, then for real. Show the generated `.git/info/craft-worktree` and ask about repo-specific additions (a gitignored config file, more env files, `link node_modules` to share one install, a `run` line for setup the lockfile does not cover). Then run `sh <skill>/scripts/provision.sh --all` from inside the repo to fill the worktrees that already exist.
 7. **Clean up leftovers** that the status lines name: `.pi/skills` or `.pi/agents` copies (they shadow the adapter in Pi without a warning), dangling symlinks, whole-directory `.claude` symlinks or stray copies in worktrees. Only after the backup, only what status names, and confirm each deletion with the user.
@@ -92,7 +93,7 @@ With no code yet, skip the craft skill until the first real feature. Rules writt
 For repos where agents work unattended. Offer it after step 5; each part is tracked and goes through the repo's commit flow. Templates are in `templates/checks/`.
 
 - **`scripts/check.sh`** from `check.sh`: the fast checks a change must pass before it's done (lint, typecheck, the test files the branch touched), seconds to a couple of minutes. Take the commands from the gate and the package scripts; leave slow suites, browser tests and anything that needs a service to the PR gate, and say which you left out. It runs every check, lists what failed and exits 1 if anything did.
-- **Stop hook:** copy `check-on-stop.sh` and `reported.mjs` to `.claude/hooks/` and register it in the tracked `.claude/settings.json`:
+- **Stop hook:** copy `check-on-stop.sh` and `reported.mjs` to `.claude/hooks/` and register it in the tracked `.claude/settings.json` (a repo with an unused-file checker such as knip lists `.claude/hooks/*.mjs` as an entry):
 
   ```json
   { "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-on-stop.sh\"" }] }] } }
