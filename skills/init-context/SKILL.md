@@ -1,20 +1,17 @@
 ---
 name: init-context
 description: >-
-  Scaffold a repo's `.context/` workspace and the instruction files that point agents at it, and
-  nothing else: `.context/{AGENTS,CLAUDE,HANDOFF}.md`, the `.context/{projects,output,research,notes}`
-  symlinks into the vault, an untracked `AGENTS.local.md` + `CLAUDE.local.md` carrying the project
-  name and a pointer to `.context/AGENTS.md`, and a root `AGENTS.md` + `CLAUDE.md` that make every
-  agent pick the local files up. Use whenever a repo or a fresh directory needs its context
-  workspace — "init context", "set up .context here", "scaffold the context dir", "wire this repo
-  into the vault", "add the local instruction files", "this repo has no CLAUDE.local.md" — or when
-  `.context` is missing, half-built or has broken links. This is the light setup: no git hooks,
-  commit gates, repo skills, review agents or worktree provisioning (that is init-craft). Safe to
-  re-run; it reports before it writes and never overwrites.
+  Scaffold a repo's `.context/` workspace and the instruction files that point agents at it:
+  `.context/{AGENTS,CLAUDE,HANDOFF}.md`, the `.context/{projects,output,research,notes}` symlinks into the
+  vault, untracked `AGENTS.local.md` + `CLAUDE.local.md`, and root `AGENTS.md` + `CLAUDE.md` that pick
+  them up. Use when a repo or directory needs its context workspace ("init context", "set up .context
+  here", "wire this repo into the vault", "this repo has no CLAUDE.local.md") or `.context` is missing,
+  half-built or has broken links. The light setup; hooks, gates and repo skills are init-craft. Safe to
+  re-run.
 argument-hint: "[repo-root] [--name <project name>] [--vault work|self|none]"
 allowed-tools: Bash(sh *init-context.sh *), Read, Edit
 metadata:
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 # init-context

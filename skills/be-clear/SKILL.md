@@ -1,18 +1,15 @@
 ---
 name: be-clear
 description: >-
-  Write in ASD-STE100 Simplified Technical English (STE) — approved words with one meaning each,
-  short active sentences, imperative numbered procedures, and safety notes before the step they
-  govern. Use whenever the user mentions ASD-STE100, STE, Simplified Technical English, or
-  controlled English, or asks to restate, explain, or document something in that style. With no
-  argument it restates your last message in STE. It also draws STE-labeled diagrams, builds a
-  navigable self-contained HTML document, and can stay on for a whole orchestration, research,
-  ideation, or planning session so every user-facing report follows the standard. Strict by
-  default, or "balanced", "80%", or "loosely follow" for more readable output. Not for generic
-  "make it simpler" requests that never mention the standard.
+  Write in ASD-STE100 Simplified Technical English (STE) — approved words with one meaning each, short
+  active sentences, imperative numbered procedures, and safety notes before the step they govern. Use
+  whenever the user mentions ASD-STE100, STE, Simplified Technical English or controlled English, or asks
+  to restate or document something in that style. With no argument it restates your last message in STE;
+  it also draws STE diagrams, builds an HTML document, and can stay on for a whole session. Strict by
+  default, or "balanced"/"loosely follow". Not for generic "make it simpler" requests.
 argument-hint: "[html|diagram|session] [--strict|--balanced|--loose|--<N>%] [--to <file>] [topic or instructions]"
 metadata:
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 # be-clear

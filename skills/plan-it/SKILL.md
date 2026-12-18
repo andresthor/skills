@@ -8,7 +8,7 @@ description: >-
   into tasks, turning an issue or spec into steps, choosing an architecture. Not for open research.
 argument-hint: "[feature description, spec path, Linear issue/project, and/or Figma URL(s)]"
 metadata:
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 # Plan-It: Unified Implementation Planning
@@ -40,7 +40,7 @@ You drive a six-phase process (Phase 0 intake → Phase 5 summary), scaling effo
 ## Core Principles
 
 - **Calibrate effort to risk.** A basic feature gets a basic plan. Don't over-engineer planning for a straightforward change, and don't under-plan something that could break core flows.
-- **No assumptions without confirmation.** If something isn't specified by the user, don't assume it's an acceptable tradeoff. Surface it.
+- **Surface assumptions, then decide them.** If something isn't specified, don't silently treat it as an acceptable tradeoff. Ask the user only about what their own decision rules reserve for them (taste, money, secrets, irreversible steps); decide the rest yourself and record each call as an `[agent]` decision in the plan.
 - **Agents read sources directly.** Summaries lose nuance. Give agents paths and let them form their own understanding.
 - **The adversarial agent earns its slot.** Their objections prevent groupthink and catch scope underestimation. Treat their arguments with the same weight as the others — but not as complete veto power.
 - **Plans are for acting on.** Every step should be specific enough to implement. "Consider using a better pattern" is not a plan step.
@@ -154,34 +154,29 @@ The adversarial agent in Phase 2 may argue the assessed level is too low. When t
 
 ## Phase 2: Multi-Agent Context Gathering
 
-Ultrathink before dispatching agents. The quality of the plan depends heavily on choosing the right roles, giving agents the right context, and framing their investigation angles so they produce genuinely different perspectives.
+The quality of the plan depends on choosing the right roles, giving agents the right context, and framing their investigation angles so they produce genuinely different perspectives.
 
-**Critical rule**: give agents file paths and source references to read themselves. Do not give summarized versions of code or specs — summaries lose information and intent, and agents are capable of forming their own understanding. When Figma was captured, give agents the absolute `<plandir>/figma/` paths and tell them to read the cached deliverables directly — never to re-fetch from the Figma MCP. When a tracker source exists, give agents the issue/project content (or its on-disk copy).
+Give agents file paths and source references to read themselves. Do not give summarized versions of code or specs — summaries lose information and intent, and agents are capable of forming their own understanding. When Figma was captured, give agents the absolute `<plandir>/figma/` paths and tell them to read the cached deliverables directly — never to re-fetch from the Figma MCP. When a tracker source exists, give agents the issue/project content (or its on-disk copy).
 
-Research agents suit a mid-tier model (e.g. Sonnet) where your tool supports per-agent model choice — otherwise the default model is fine. Give each a role name where supported. Every level includes at least one adversarial agent.
+Research agents can run on a cheaper model if your tool lets you pick one per agent; otherwise the default model is fine. Give each a role name where supported. Every level includes at least one adversarial agent.
 
 ### Level 1 (basic)
 
-No outside research. The codebase, conversation, and any cached Figma/tracker context are sufficient.
+Plan it inline: no research agents, no outside research and no debate. The codebase, conversation, and any cached Figma/tracker context are sufficient.
 
-1. **2 research agents** with complementary roles assess the best implementation approach. They should:
-   - Read the relevant code directly (give them paths, not summaries)
-   - Read the cached `figma/` deliverables if present
-   - Identify the most elegant, robust solution without assuming what constitutes an acceptable tradeoff
-   - Look for existing patterns in the codebase to follow or extend
-   - Return with a concrete implementation recommendation
+1. **You investigate.** Read the relevant code and any cached `figma/` deliverables yourself, look for existing patterns to follow or extend, and draft the approach.
 
-2. **1 adversarial agent** reviews the same code and requirements to:
+2. **1 adversarial agent** reviews your draft against the same code and requirements (give it paths, not summaries) to:
    - Find gaps, risks, or incorrect assumptions
    - Challenge whether the level assessment is correct (can argue for escalation to default)
-   - Identify anything the other agents took for granted
-   - Does not single-handedly have veto rights, but their opinion must be considered thoroughly
+   - Identify anything the draft took for granted
+   - Does not single-handedly have veto rights, but its objections must be weighed thoroughly
 
-3. All agents return their analysis independently. No shared state, no assumptions, no self-imposed scope limitations.
+3. Weigh its objections yourself. If it argues the level is too low, apply the escalation rules in Phase 1 (basic to default goes to the user). Otherwise go straight to Phase 4.
 
 ### Level 2 (default)
 
-Same structure as basic, with a preceding research step and more agents.
+Research agents instead of an inline draft, with a preceding research step, then the same adversarial review as basic.
 
 **Step 0 — Research**: Dispatch **1-2 research agents** with web-search and web-fetch access to gather up-to-date information relevant to the feature:
 
@@ -191,9 +186,15 @@ Same structure as basic, with a preceding research step and more agents.
 
 These agents return a detailed evaluation and analysis. **Wait for them to complete** before proceeding — their findings inform all subsequent steps.
 
-**Step 1**: Up to **3 research agents** with complementary roles (same mandate as L1 Step 1, now informed by Step 0 findings)
+**Step 1**: Up to **3 research agents** with complementary roles assess the best implementation approach, informed by the Step 0 findings. They should:
 
-**Step 2**: **1 adversarial agent** (same mandate as L1 Step 2)
+- Read the relevant code directly (give them paths, not summaries)
+- Read the cached `figma/` deliverables if present
+- Identify the most elegant, robust solution without assuming what constitutes an acceptable tradeoff
+- Look for existing patterns in the codebase to follow or extend
+- Return with a concrete implementation recommendation
+
+**Step 2**: **1 adversarial agent** (same mandate as Level 1, reviewing the research agents' recommendations)
 
 **Step 3**: All agents return independently.
 
@@ -213,7 +214,7 @@ Every step from Level 2, scaled up to match the complexity.
 
 ## Phase 3: Stochastic Consensus and Debate
 
-When all Phase 2 agents have returned, orchestrate a debate. The goal is convergence on a concrete implementation approach through genuine disagreement — not through premature agreement or politeness.
+**Default and non-trivial levels only**; a basic plan skips this phase. When all Phase 2 agents have returned, orchestrate a debate. The goal is convergence on a concrete implementation approach through genuine disagreement — not through premature agreement or politeness.
 
 ### Debate Focus
 
@@ -221,7 +222,6 @@ Two concerns, weighted by level:
 
 | Level       | Implementation approach | Risk assessment |
 | ----------- | ----------------------- | --------------- |
-| basic       | Primary focus           | Light touch     |
 | default     | Balanced                | Balanced        |
 | non-trivial | Balanced                | Primary focus   |
 
@@ -240,9 +240,8 @@ You are not a passive relay. You must:
 
 ### Debate Format
 
-Use ultrathink to choose the right format. Scale to the level:
+Scale the format to the level:
 
-- **basic**: Focused point/counterpoint on the 1-2 key decisions. Keep it tight.
 - **default**: Proposal defense — each perspective presents their recommended approach, others critique. Build a tradeoff matrix against the user's priorities.
 - **non-trivial**: Structured multi-round debate. Proposals first, then critiques, then collaborative convergence. Multiple rounds if disagreements are substantive. Don't rush resolution.
 
@@ -252,7 +251,7 @@ The debate concludes when there is genuine convergence, or clearly identified re
 
 ## Phase 4: Comprehensive Analysis
 
-1. **Ultrathink** to evaluate the debate output independently. The agents did the investigation — now you synthesize, assess, and apply your own judgment.
+1. **Evaluate the debate output independently** (at basic, your draft and the adversarial review). The agents did the investigation — now you synthesize, assess, and apply your own judgment.
 
 2. Write the implementation plan to `<plandir>/plan.md`:
 
@@ -282,6 +281,10 @@ Ordered, concrete steps. Each step specifies:
 
 Task granularity: each step should be a coherent unit of work — related changes that can be implemented and verified together. Don't split coupled changes across steps or combine unrelated changes into one. The right boundary is what makes sense as a single dispatch to an implementing agent, not an arbitrary time estimate.
 
+## Done When
+
+The acceptance tests or checks that prove the change works, written before the code: exact commands, assertions or observable behaviour, one per requirement. Say whether the repo's own check command (a verify skill or check script, if it has one) runs them, or which new test files will.
+
 ## Risk Assessment
 
 - Known risks and their mitigations
@@ -289,9 +292,13 @@ Task granularity: each step should be a coherent unit of work — related change
 - Areas needing further investigation during implementation
 - What to watch for (regression signals, performance cliffs, etc.)
 
+## Decisions
+
+Each assumption or call you made without asking, as `[agent] <decision> — <why>`. If the repo keeps a decisions file, record them there too.
+
 ## Open Questions
 
-Unresolved items the user should decide before or during implementation.
+Only the items the user's decision rules reserve for them, each with a recommendation.
 ```
 
 This document is the primary deliverable. It should be concrete enough that someone could implement from it without re-researching the problem.
@@ -320,7 +327,7 @@ Plans that contain any of the following aren't concrete enough for an implemente
 
 After writing the complete plan, review it before moving to Phase 5:
 
-1. **Requirement coverage**: Walk each requirement from the user's description, the tracker source, or the spec. Point to the step that addresses it. List any gaps.
+1. **Requirement coverage**: Walk each requirement from the user's description, the tracker source, or the spec. Point to the step that addresses it and the `Done When` check that proves it. List any gaps.
 2. **Placeholder scan**: Search for the anti-patterns listed above. Fix them.
 3. **Name consistency**: Do function names, type names, and file paths used in later steps match what earlier steps established? A function called `clearLayers()` in Step 2 but `clearFullLayers()` in Step 5 is a plan bug.
 4. **Source traceability** (when Figma/tracker sources present): every concrete value traces to a cached asset, the tracker source, or a real codebase file.

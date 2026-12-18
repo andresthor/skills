@@ -1,13 +1,13 @@
 ---
 name: commit
 description: >-
-  Creates a Conventional Commit with smart staging and concise messages. Use this skill for EVERY git
-  commit — whether the user asks to commit, you're wrapping up a task, or you're committing as part of
-  a larger autonomous workflow. Never run git commit directly; always go through this skill.
+  Creates a Conventional Commit with smart staging and concise messages. Use it for git commits: when
+  the user asks to commit, when you're wrapping up a task, or as part of a larger autonomous workflow.
+  It resolves the right repo or worktree root and keeps messages in the house style.
 argument-hint: "[repo-path] [closes|resolves ISSUE-ID]"
 allowed-tools: Bash(git rev-parse *), Bash(git -C * rev-parse *), Bash(git -C * status *), Bash(git -C * log *), Bash(git -C * diff *), Bash(git -C * add *), Bash(git -C * commit *)
 metadata:
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 ## Context
@@ -25,7 +25,7 @@ Find the repository before anything else, and never assume it is the directory t
 
 ## Your task
 
-Create a Conventional Commit for the current changes. Do not push without explicit consent from the user.
+Create a Conventional Commit for the current changes. Pushing is outside this skill: push per the repo's approval rules, and ask first where there are none.
 
 Classifying and describing the change well requires knowing the *actual* edits, not just the filenames `git status` lists. Get that knowledge the cheapest way that's accurate:
 
