@@ -15,7 +15,7 @@ description: >-
 argument-hint: "[repo-root] [check]"
 allowed-tools: Bash(sh *init-craft/scripts/*), Bash(git *), Read, Edit, Write
 metadata:
-  version: 1.1.1
+  version: 1.2.0
 ---
 
 # init-craft
@@ -42,6 +42,7 @@ Scripts live in `scripts/` next to this file. The skill directory is usually a s
    - `bin/hooks/pre-commit` is a short `sh` script that runs the checks the repo already has and stops at the first failure: for example `pnpm typecheck && pnpm lint`, `uv run ruff check . && uv run pyright`, `go vet ./... && go test ./...`, `cargo clippy -- -D warnings`. Take the commands from where the repo defines them (package scripts, a Makefile or justfile, the CI workflow). Do not invent checks the repo does not run. Put the faster check first, unless one check installs something the other needs.
    - Add `bin/hooks/commit-msg` only if the repo checks messages. A repo with nothing to check gets no gate; status then shows `-` for the gates and one `warn`.
    - Copy `templates/hooks/install` to `bin/hooks/install`. It wires the gate into a fresh clone. Call it from whatever the repo already runs after cloning: the `prepare` script in `package.json` (`sh bin/hooks/install || true`, replacing any `git config core.hooksPath ...`), a `setup` target in the Makefile or justfile, or one line in the README.
+   - For repos where agents work unattended, also offer the checks in [Checks that send an agent back](#checks-that-send-an-agent-back-optional).
    - Commit this before step 6. In a Node repo whose `prepare` still sets `core.hooksPath`, any dependency install sets it again and silently disables the local hooks.
 6. **Hooks and worktrees.** `sh <skill>/scripts/hooks.sh <repo> --dry-run`, then for real. Show the generated `.git/info/craft-worktree` and ask about repo-specific additions (a gitignored config file, more env files, `link node_modules` to share one install, a `run` line for setup the lockfile does not cover). Then run `sh <skill>/scripts/provision.sh --all` from inside the repo to fill the worktrees that already exist.
 7. **Clean up leftovers** that the status lines name: `.pi/skills` or `.pi/agents` copies (they shadow the adapter in Pi without a warning), dangling symlinks, whole-directory `.claude` symlinks or stray copies in worktrees. Only after the backup, only what status names, and confirm each deletion with the user.
@@ -86,6 +87,25 @@ Do steps 1 to 6. If the repo has code, offer to write `.claude/skills/<repo>-cra
 - Fill the "Checked mechanically" list in `references/review.md` with exactly the rules the config enables.
 
 With no code yet, skip the craft skill until the first real feature. Rules written before there are mistakes to learn from are guesses.
+
+## Checks that send an agent back (optional)
+
+For repos where agents work unattended. Offer it after step 5; each part is tracked and goes through the repo's commit flow. Templates are in `templates/checks/`.
+
+- **`scripts/check.sh`** from `check.sh`: the fast checks a change must pass before it's done (lint, typecheck, the test files the branch touched), seconds to a couple of minutes. Take the commands from the gate and the package scripts; leave slow suites, browser tests and anything that needs a service to the PR gate, and say which you left out. It runs every check, lists what failed and exits 1 if anything did.
+- **Stop hook:** copy `check-on-stop.sh` and `reported.mjs` to `.claude/hooks/` and register it in the tracked `.claude/settings.json` (a repo with an unused-file checker such as knip lists `.claude/hooks/*.mjs` as an entry):
+
+  ```json
+  { "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-on-stop.sh\"" }] }] } }
+  ```
+
+  - It does nothing unless `HQ_DELEGATED=1`, a variable the agent launcher owns (as `HQ_STOP_LOG` and `HQ_REPORT_TO` below), so only sessions whose launcher sets that variable are affected; every other turn end costs one shell start.
+  - In a delegated session it runs `scripts/check.sh` in the session's working tree (a worktree included) at low priority (`heavy` when the machine has it, else `nice -n 10`). On failure it exits 2 with the last 60 lines on stderr, so the agent goes back to fix them. After 3 failed tries in a row it lets the session stop. A tree that already passed isn't checked again.
+  - It appends a line to `$HQ_STOP_LOG` (default `~/.local/state/agent-stops.log`) when it gives up, and when the session ends a turn without a `SendMessage` (to `$HQ_REPORT_TO`, if set) since its last prompt. Whoever runs the agents can watch that file.
+  - Try it: a throwaway `HQ_DELEGATED=1 claude -p` in a scratch worktree with a check that fails first. The agent should be sent back once and stop after the check passes.
+- **Deny rules**, so an agent doesn't pass by editing the check with the Edit tool (Bash edits and the commands the check calls stay open, so the PR gate still runs it): `Edit(/.claude/hooks/**)`, `Edit(/.claude/settings*.json)` and `Edit(/scripts/check.sh)`. In the repo's `.claude/settings.json` they bind every session, people's included; to bind only delegated agents, have the launcher pass them in its own settings. Ask which.
+- **`REVIEW.md`** at the repo root from `REVIEW.md`: what failure means here, the areas that broke before, and at most five nits. Reviewers read it from the default branch, so a PR can't change its own rules. Fill it from the repo's past review findings; ask the owner for the worst-case line.
+- **A `verify` skill** in `.claude/skills/verify/` from `verify/SKILL.md`, with `{{repo}}` replaced: how to start the app, where test data comes from, and what to check to see a change working. Fill it from the README and the repo's scripts; never point it at real user data.
 
 ## Script reference
 

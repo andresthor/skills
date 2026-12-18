@@ -82,6 +82,6 @@ Lead with the verdict, then findings in order of consequence. For each:
 - **What to do**: the change, in a sentence or a few lines of code.
 - **How sure you are**: say whether you ran it, read it, or are inferring.
 
-Separate what must change from what is preference, and label preference as such. Leave out anything a formatter or linter would raise. Say what was done well when it is worth repeating elsewhere; it tells the author which instincts to keep.
+Separate what must change from what is preference, and label preference as such. Report at most five nits (style, naming, preference); each one costs a fix and another round. Leave out anything a formatter or linter would raise. Say what was done well when it is worth repeating elsewhere; it tells the author which instincts to keep.
 
 If you did not verify something, say so. If you found nothing, say that, along with what you checked.
