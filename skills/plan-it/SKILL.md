@@ -172,11 +172,11 @@ Plan it inline: no research agents, no outside research and no debate. The codeb
    - Identify anything the draft took for granted
    - Does not single-handedly have veto rights, but its objections must be weighed thoroughly
 
-3. Weigh its objections yourself, then go straight to Phase 4.
+3. Weigh its objections yourself. If it argues the level is too low, apply the escalation rules in Phase 1 (basic to default goes to the user). Otherwise go straight to Phase 4.
 
 ### Level 2 (default)
 
-Same structure as basic, with a preceding research step and more agents.
+Research agents instead of an inline draft, with a preceding research step, then the same adversarial review as basic.
 
 **Step 0 — Research**: Dispatch **1-2 research agents** with web-search and web-fetch access to gather up-to-date information relevant to the feature:
 
@@ -283,7 +283,7 @@ Task granularity: each step should be a coherent unit of work — related change
 
 ## Done When
 
-The acceptance tests or checks that prove the change works, written before the code: exact commands, assertions or observable behaviour, one per requirement. Say whether the repo's own `verify` skill or `scripts/check.sh` runs them, or which new test files will.
+The acceptance tests or checks that prove the change works, written before the code: exact commands, assertions or observable behaviour, one per requirement. Say whether the repo's own check command (a verify skill or check script, if it has one) runs them, or which new test files will.
 
 ## Risk Assessment
 
