@@ -1,18 +1,18 @@
 ---
-name: verify-it
+name: second-opinion
 description: >-
-  Spin up two independent adversarial subagents to pressure-test a
-  proposed solution, fix, or claim before acting on it. Use when an agent (or the user) has just
-  arrived at a candidate answer and you want a second opinion before committing. Triggers on phrases
-  like "verify this", "double-check this", "pressure-test", "get a second opinion", "is this solution
-  right", or any moment where a non-trivial fix has just been proposed and hasn't been validated yet.
-argument-hint: "[the claim or solution to verify]"
+  Spin up two independent adversarial subagents to pressure-test a proposed solution, fix, or claim before
+  acting on it. Use when an agent (or the user) has just arrived at a candidate answer and you want a
+  second opinion before committing: "second opinion", "pressure-test this", "double-check this claim", "is
+  this solution right", or any moment where a non-trivial fix has just been proposed and hasn't been
+  validated yet. Not for running the app or a repo's checks; that is a verify skill.
+argument-hint: "[the claim or solution to pressure-test]"
 allowed-tools: Read, Grep, Glob, Agent, AskUserQuestion
 metadata:
-  version: 2.0.0
+  version: 3.0.0
 ---
 
-# Verify It
+# Second Opinion
 
 A lightweight pressure-test for a proposed solution, fix, diagnosis, or claim. Two independent adversarial subagents review the same proposal and report back.
 
