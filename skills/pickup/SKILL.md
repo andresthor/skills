@@ -2,20 +2,19 @@
 name: pickup
 description: >-
   Resume work from a handoff — read the well-known pointer, check the repo still matches it (branch, head, dirty tree,
-  and whether the work already merged), read the project's living docs (state, decisions, notes) and the last handoff
-  entry, and give an orientation grounded in those docs plus the next step, if there really is one. Use at the start of
-  a session or whenever the user wants to re-enter work in progress: "pick up where I left off", "resume", "what were we
-  doing", "catch me up", "where were we", "what's left on this branch", "continue the last session", "load the
-  handoff". Pair skill: handoff. Needs git and python3; uses gh when available.
-argument-hint: "[project-slug] [--quick — orient from the handoff entry only] [--go — start the next step without asking]"
+  and whether the work already merged), read the project's living docs and the last handoff entry, orient, and start the
+  next step when nothing drifted. Use at the start of a session or whenever the user wants to re-enter work in progress:
+  "pick up where I left off", "resume", "what were we doing", "catch me up", "where were we", "what's left on this
+  branch", "continue the last session", "load the handoff". Pair skill: handoff. Needs git and python3.
+argument-hint: "[project-slug] [--quick — orient from the handoff entry only] [--ask — orient, then wait even when nothing drifted]"
 allowed-tools: Bash(git *), Bash(gh pr view *), Bash(python3 *), Bash(bash *), Read, Glob, Grep, AskUserQuestion
 metadata:
-  version: 3.0.0
+  version: 3.1.0
 ---
 
 # Pickup
 
-Recover a work session that someone (maybe you, maybe another agent) left with `handoff`. This is read-only: you gather and verify context, then give the user an orientation and, if there is one, a proposed next action. You do not start the work until they confirm (`--go` is the one exception, see Rules).
+Recover a work session that someone (maybe you, maybe another agent) left with `handoff`. This is read-only: you gather and verify context, then give the user an orientation. When nothing drifted and a next step survives the docs, you start it; otherwise you stop and let the user decide (see Rules).
 
 **Read the docs, not just the entry.** The handoff entry is a log line from a session that is gone. Its `next:` and anything that looks like an open question are that session's claims, and they are sometimes wrong. An orientation built from the entry alone repeats those mistakes, and the user then has to ask again. The project's `00-` docs are the truth. Spend the reads.
 
@@ -82,14 +81,14 @@ A short summary in plain language, never a paste of the files. Bullets, each und
 - **Open questions**: only Unknown items in `00-state.md` that block the proposed step. Leave this bullet out when there are none.
 - `read: <n> chars docs / <n> chars entry / <n> chars pointer`, so the cost of this pickup is visible.
 
-Then ask whether to proceed. Let the user redirect before you touch anything.
+Then, with zero drift and a next step that survived Step 4, say you're starting it and start. Otherwise (any drift, a branch mismatch, a merge, staleness, no next step, or `--ask`), stop and let the user redirect before you touch anything.
 
 ---
 
 ## Rules
 
-- Read-only until the user confirms: no edits, no commits, no branch changes. The two exceptions are pruning dead pointer blocks on an explicit yes, and the lint snapshot in the temp dir.
-- `--go`: start the proposed step without asking. Only when passed in this invocation, only when there is a next step, and only with zero drift. A branch mismatch, a merge, staleness, or any drift always stops for the user.
+- Read-only through orientation: no edits, no commits, no branch changes. The two exceptions are pruning dead pointer blocks on an explicit yes, and the lint snapshot in the temp dir.
+- Start the next step without asking only when there is one and drift is zero. A branch mismatch, a merge, staleness, or any drift always stops for the user. `--ask` stops even then; `--go`, from older habits, changes nothing.
 - Never present an open question or a next step only because the entry had one. It reaches the user only if it survives the docs.
-- Before starting work (after the user says go), read what the docs point at for that step. A plan doc usually carries the detail, and starting without it re-derives decisions already made.
+- Before starting work, read what the docs point at for that step. A plan doc usually carries the detail, and starting without it re-derives decisions already made.
 - The pointer lists several projects. If the one the user wants isn't there, take the slug and open that project's handoff directly.
