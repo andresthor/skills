@@ -1,19 +1,15 @@
 ---
 name: walk-it
 description: >-
-  Guide the user step-by-step through code, a diff, a plan, a feature, a flow, a ticket, or how to
-  test/verify something — one step at a time, at their pace, with a map of where they are. Use this
-  whenever the user says "walk me through", "walk me through these changes", "take me through it",
-  "step me through", "guide me through", "give me a tour of", "onboard me to", "how do I test
-  this", "how do I try this", "how do I verify this", or any variant where they want to be guided
-  through something or told how to do or test it. Also use it for preparing an
-  onboarding walkthrough for a teammate. Reach for it even when the user only implies they want
-  orientation — "ok now what?" after a plan, "how do I actually use this?", "show me the happy
-  path". Distinct from eli5 (which explains what something is in one answer) — walk-it takes the
-  user through it.
+  Guide the user step-by-step through code, a diff, a plan, a feature, a flow, a ticket, or how to test
+  something — one step at a time, at their pace, with a map of where they are. Use whenever the user says
+  "walk me through", "take me through it", "step me through", "give me a tour of", "onboard me to", "how
+  do I test/try this", or otherwise wants to be guided through something or told how to do it, including
+  an onboarding walkthrough for a teammate or "ok now what?" after a plan. Distinct from eli5, which
+  explains in one answer.
 argument-hint: "[what to walk through — omit if already in context]"
 metadata:
-  version: 1.2.0
+  version: 1.2.1
 ---
 
 ## What to do

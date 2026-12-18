@@ -3,16 +3,13 @@ name: sharpen-it
 description: >-
   Interview the user relentlessly about anything that still has open decisions in it — a plan, an
   approach, a design, an argument, a piece of writing, a choice they are stuck on — resolving each
-  question and dependency one at a time until you reach shared understanding. Use this whenever the
-  user wants to stress-test or pressure-test an idea, "get grilled" on it, poke holes in a proposal,
-  sharpen or harden something rough before committing to it, work through open questions and
-  unknowns, or asks "what am I missing?" — even if they never say "sharpen". Subject matter is
-  irrelevant; what matters is that decisions are unresolved. In a codebase that usually means an
-  implementation approach, an API shape, or a choice between libraries. Distinct from producing a
-  plan; this interrogates something that already exists rather than writing a new one.
+  question and dependency one at a time until you reach shared understanding. Use whenever the user wants
+  to "get grilled" on an idea, poke holes in a proposal, harden something rough before committing, work
+  through open questions, or asks "what am I missing?" — even if they never say "sharpen". Distinct from
+  writing a plan; this interrogates one that exists.
 argument-hint: "[what to sharpen — omit if it's already in context]"
 metadata:
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 # Sharpen It

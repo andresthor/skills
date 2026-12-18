@@ -1,18 +1,14 @@
 ---
 name: anchor
 description: >-
-  Distill the current conversation's hard-won mental model(s) it can be what you just discussed
-  or if no argument is given, the whole session context. When a topic is named, the named
-  argument only — into a one-line-bullet cheat sheet the user can skim to reload context fast
-  ("cliff notes for executive-function loading"). Use whenever the user says "anchor this", "add
-  this to the cheat sheet", "write down these mental models", "make me cliff notes", "capture
-  this so I don't have to re-derive it", or after a long clarifying discussion asks to save the
-  understanding somewhere. Also reach for it when the user says a concept finally clicked and
-  they want it kept. With arguments, focus on the named topics; with no arguments, judge what
-  carried the most cognitive load in the recent conversation.
+  Distill the conversation's hard-won mental models — a named topic, or with no argument the whole session
+  — into a one-line-bullet cheat sheet the user can skim to reload context fast. Use whenever the user
+  says "anchor this", "add this to the cheat sheet", "write down these mental models", "make me cliff
+  notes", "capture this so I don't have to re-derive it", asks to save the understanding after a long
+  clarifying discussion, or says a concept finally clicked and they want it kept.
 argument-hint: "[topics to anchor — omit to judge from the conversation]"
 metadata:
-  version: 1.1.0
+  version: 1.1.1
 ---
 
 # anchor

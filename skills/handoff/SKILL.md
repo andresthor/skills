@@ -1,16 +1,16 @@
 ---
 name: handoff
 description: >-
-  Capture the current work session so a fresh session, another agent, or a teammate can resume from cold — update the
-  project's living docs (state, decisions, notes) in place, append one short entry to the handoff log (what changed,
-  where it stopped), and register it in a well-known pointer so pickup finds it with zero guessing. Use whenever work is
-  being paused or handed over, even if nobody says "handoff": wrapping up, running low on context, "I'm about to
-  clear/compact", "checkpoint this", "save state before I stop", "note where we are for next time", "write a handoff",
-  or closing out a finished project. Pair skill: pickup. Needs git and python3.
+  Capture the current work session so a fresh session, another agent, or a teammate can resume from cold —
+  update the project's living docs (state, decisions, notes) in place, append one short entry to the
+  handoff log, and register it in a well-known pointer so pickup finds it with zero guessing. Use whenever
+  work is being paused or handed over, even if nobody says "handoff": wrapping up, "checkpoint this",
+  "save state before I stop", "note where we are for next time", "write a handoff", or closing out a
+  finished project. Pair skill: pickup. Needs git and python3.
 argument-hint: "[project-slug] [--next '<one action, ≤80 chars>'] [--close]"
 allowed-tools: Bash(git *), Bash(gh pr view *), Bash(mkdir *), Bash(cp *), Bash(mv *), Bash(python3 *), Bash(bash *), Read, Glob, Grep, Write, Edit, AskUserQuestion
 metadata:
-  version: 3.0.0
+  version: 3.0.1
 ---
 
 # Handoff
