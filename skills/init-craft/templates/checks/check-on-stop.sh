@@ -41,7 +41,7 @@ if [ ! -f scripts/check.sh ]; then
 fi
 
 # Without a session id there is no counter of its own to keep.
-[ -n "$session" ] || { note "skipped scripts/check.sh: no session id in the hook input"; exit 0; }
+[ -n "$session" ] || { note "skipped scripts/check.sh: no session id in the hook input"; report_check; exit 0; }
 
 # Per user: without a writable counter the 3-try cap can't hold, so the session may stop.
 state=${TMPDIR:-/tmp}/check-on-stop-$(id -u)
