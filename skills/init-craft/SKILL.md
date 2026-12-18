@@ -15,7 +15,7 @@ description: >-
 argument-hint: "[repo-root] [check]"
 allowed-tools: Bash(sh *init-craft/scripts/*), Bash(git *), Read, Edit, Write
 metadata:
-  version: 1.1.1
+  version: 1.2.0
 ---
 
 # init-craft
@@ -86,6 +86,25 @@ Do steps 1 to 6. If the repo has code, offer to write `.claude/skills/<repo>-cra
 - Fill the "Checked mechanically" list in `references/review.md` with exactly the rules the config enables.
 
 With no code yet, skip the craft skill until the first real feature. Rules written before there are mistakes to learn from are guesses.
+
+## Checks that send an agent back (optional)
+
+For repos where agents work unattended. Offer it after step 5; each part is tracked and goes through the repo's commit flow. Templates are in `templates/checks/`.
+
+- **`scripts/check.sh`** from `check.sh`: the fast checks a change must pass before it's done (lint, typecheck, the test files the branch touched), seconds to a couple of minutes. Take the commands from the gate and the package scripts; leave slow suites, browser tests and anything that needs a service to the PR gate, and say which you left out. It runs every check, lists what failed and exits 1 if anything did.
+- **Stop hook:** copy `check-on-stop.sh` and `reported.mjs` to `.claude/hooks/` and register it in the tracked `.claude/settings.json`:
+
+  ```json
+  { "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-on-stop.sh\"" }] }] } }
+  ```
+
+  - It does nothing unless `HQ_DELEGATED=1`, so only sessions whose launcher sets that variable are affected; every other turn end costs one shell start.
+  - In a delegated session it runs `scripts/check.sh` in the session's working tree (a worktree included) at low priority (`heavy` when the machine has it, else `nice -n 10`). On failure it exits 2 with the last 60 lines on stderr, so the agent goes back to fix them. After 3 failed tries in a row it lets the session stop. A tree that already passed isn't checked again.
+  - It appends a line to `$HQ_STOP_LOG` (default `~/.local/state/agent-stops.log`) when it gives up, and when the session ends a turn without a `SendMessage` (to `$HQ_REPORT_TO`, if set) since its last prompt. Whoever runs the agents can watch that file.
+  - Try it: a throwaway `HQ_DELEGATED=1 claude -p` in a scratch worktree with a check that fails first. The agent should be sent back once and stop after the check passes.
+- **Deny rules**, so an agent can't pass by editing the check: `Edit(/.claude/hooks/**)`, `Edit(/.claude/settings*.json)` and `Edit(/scripts/check.sh)`. In the repo's `.claude/settings.json` they bind every session, people's included; to bind only delegated agents, have the launcher pass them in its own settings. Ask which.
+- **`REVIEW.md`** at the repo root from `REVIEW.md`: what failure means here, the areas that broke before, and at most five nits. Reviewers read it from the default branch, so a PR can't change its own rules. Fill it from the repo's past review findings; ask the owner for the worst-case line.
+- **A `verify` skill** in `.claude/skills/verify/` from `verify/SKILL.md`: how to start the app, where test data comes from, and what to check to see a change working. Fill it from the README and the repo's scripts; never point it at real user data.
 
 ## Script reference
 
