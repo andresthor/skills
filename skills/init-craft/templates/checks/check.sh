@@ -16,13 +16,13 @@ touched_tests() {
     grep -E "$1" | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done
 }
 
-# <!-- fill: the repo's own commands, fastest first; delete the examples for other stacks -->
+# <!-- fill: the repo's own commands, fastest first, in place of these npm examples -->
 run npm run -s typecheck
 run npm run -s lint
-tests=$(touched_tests '\.test\.(ts|js)$')
-if [ -n "$tests" ]; then
-  # shellcheck disable=SC2086
-  run node --test --test-concurrency=2 $tests
+tests=()
+while IFS= read -r f; do tests+=("$f"); done < <(touched_tests '\.test\.(ts|js)$')
+if [ ${#tests[@]} -gt 0 ]; then
+  run node --test --test-concurrency=2 "${tests[@]}"
 fi
 
 if [ ${#failed[@]} -gt 0 ]; then

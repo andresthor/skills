@@ -99,13 +99,13 @@ For repos where agents work unattended. Offer it after step 5; each part is trac
   { "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-on-stop.sh\"" }] }] } }
   ```
 
-  - It does nothing unless `HQ_DELEGATED=1`, so only sessions whose launcher sets that variable are affected; every other turn end costs one shell start.
+  - It does nothing unless `HQ_DELEGATED=1`, a variable the agent launcher owns (as `HQ_STOP_LOG` and `HQ_REPORT_TO` below), so only sessions whose launcher sets that variable are affected; every other turn end costs one shell start.
   - In a delegated session it runs `scripts/check.sh` in the session's working tree (a worktree included) at low priority (`heavy` when the machine has it, else `nice -n 10`). On failure it exits 2 with the last 60 lines on stderr, so the agent goes back to fix them. After 3 failed tries in a row it lets the session stop. A tree that already passed isn't checked again.
   - It appends a line to `$HQ_STOP_LOG` (default `~/.local/state/agent-stops.log`) when it gives up, and when the session ends a turn without a `SendMessage` (to `$HQ_REPORT_TO`, if set) since its last prompt. Whoever runs the agents can watch that file.
   - Try it: a throwaway `HQ_DELEGATED=1 claude -p` in a scratch worktree with a check that fails first. The agent should be sent back once and stop after the check passes.
-- **Deny rules**, so an agent can't pass by editing the check: `Edit(/.claude/hooks/**)`, `Edit(/.claude/settings*.json)` and `Edit(/scripts/check.sh)`. In the repo's `.claude/settings.json` they bind every session, people's included; to bind only delegated agents, have the launcher pass them in its own settings. Ask which.
+- **Deny rules**, so an agent doesn't pass by editing the check with the Edit tool (Bash edits and the commands the check calls stay open, so the PR gate still runs it): `Edit(/.claude/hooks/**)`, `Edit(/.claude/settings*.json)` and `Edit(/scripts/check.sh)`. In the repo's `.claude/settings.json` they bind every session, people's included; to bind only delegated agents, have the launcher pass them in its own settings. Ask which.
 - **`REVIEW.md`** at the repo root from `REVIEW.md`: what failure means here, the areas that broke before, and at most five nits. Reviewers read it from the default branch, so a PR can't change its own rules. Fill it from the repo's past review findings; ask the owner for the worst-case line.
-- **A `verify` skill** in `.claude/skills/verify/` from `verify/SKILL.md`: how to start the app, where test data comes from, and what to check to see a change working. Fill it from the README and the repo's scripts; never point it at real user data.
+- **A `verify` skill** in `.claude/skills/verify/` from `verify/SKILL.md`, with `{{repo}}` replaced: how to start the app, where test data comes from, and what to check to see a change working. Fill it from the README and the repo's scripts; never point it at real user data.
 
 ## Script reference
 

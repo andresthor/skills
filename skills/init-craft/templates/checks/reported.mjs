@@ -1,11 +1,16 @@
 // Exit 0 when the session sent a SendMessage (to argv[3], if given) after the last prompt it received; else 1.
-// A prompt is a user turn with text: tool results, meta lines, task notifications and hook feedback don't count.
+// A prompt is a turn from a person or another session; tool results, task notifications, hook feedback
+// and compaction summaries don't count.
 import { readFileSync } from "node:fs";
 
 const [, , transcriptPath, to = ""] = process.argv;
 
 const isPrompt = (entry) => {
-  if (entry.type !== "user" || entry.isMeta) return false;
+  if (entry.type !== "user") return false;
+  // Newer transcripts say who spoke: a person, or another session through SendMessage (stored as meta)
+  const kind = entry.origin?.kind;
+  if (kind) return kind === "human" || kind === "peer";
+  if (entry.isMeta || entry.isCompactSummary) return false;
   const content = entry.message?.content;
   const text =
     typeof content === "string"
@@ -17,7 +22,6 @@ const isPrompt = (entry) => {
             .join("")
         : "";
   const start = text.trimStart();
-  // A hook sending the agent back is stored as a user turn, but nobody is waiting on a reply to it.
   return (
     text.length > 0 &&
     !start.startsWith("<task-notification>") &&

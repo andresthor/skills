@@ -2,6 +2,7 @@
 # Claude Code Stop hook. In a delegated session (HQ_DELEGATED=1) it runs scripts/check.sh and sends the
 # agent back (exit 2, failures on stderr) until the checks pass, at most 3 tries in a row. It also logs a
 # delegated session that ends its turn without having reported. Any other session: exit 0, no work.
+# HQ_DELEGATED, HQ_STOP_LOG and HQ_REPORT_TO belong to whatever launches delegated agents.
 [ "${HQ_DELEGATED:-}" = 1 ] || exit 0
 
 max_tries=3
@@ -9,12 +10,13 @@ log=${HQ_STOP_LOG:-${XDG_STATE_HOME:-$HOME/.local/state}/agent-stops.log}
 here=$(cd "$(dirname "$0")" && pwd)
 input=$(cat)
 
-{ IFS= read -r session; IFS= read -r transcript; IFS= read -r cwd; } < <(printf '%s' "$input" | node -e '
+{ IFS= read -r session; IFS= read -r transcript; IFS= read -r cwd; IFS= read -r resumed; } < <(printf '%s' "$input" | node -e '
 let s = "";
 process.stdin.on("data", (d) => (s += d)).on("end", () => {
   let j = {};
   try { j = JSON.parse(s); } catch {}
   for (const k of ["session_id", "transcript_path", "cwd"]) console.log(typeof j[k] === "string" ? j[k].replace(/\n/g, "") : "");
+  console.log(j.stop_hook_active === true ? "yes" : "no");
 });')
 session=$(printf '%s' "$session" | tr -cd 'A-Za-z0-9_-')
 
@@ -38,6 +40,9 @@ if [ ! -f scripts/check.sh ]; then
   exit 0
 fi
 
+# Without a session id there is no counter of its own to keep.
+[ -n "$session" ] || { note "skipped scripts/check.sh: no session id in the hook input"; exit 0; }
+
 # Per user: without a writable counter the 3-try cap can't hold, so the session may stop.
 state=${TMPDIR:-/tmp}/check-on-stop-$(id -u)
 if ! mkdir -p "$state" 2>/dev/null || [ ! -w "$state" ] || [ ! -O "$state" ]; then
@@ -45,10 +50,12 @@ if ! mkdir -p "$state" 2>/dev/null || [ ! -w "$state" ] || [ ! -O "$state" ]; th
   report_check
   exit 0
 fi
-tries_file=$state/${session:-none}.tries
-pass_file=$state/${session:-none}.passed
+tries_file=$state/$session.tries
+pass_file=$state/$session.passed
+# A stop that isn't a send-back starts a fresh count of 3.
+[ "$resumed" = yes ] || rm -f "$tries_file"
 
-tree() { { git rev-parse HEAD; git diff HEAD; git ls-files -o --exclude-standard | while IFS= read -r f; do cksum "$f"; done; } 2>/dev/null | cksum; }
+tree() { { git rev-parse HEAD; git diff HEAD; git ls-files -z -o --exclude-standard | xargs -0 cksum --; } 2>/dev/null | cksum; }
 
 # Same tree as the last passing run: nothing to check again.
 if [ -f "$pass_file" ] && [ "$(cat "$pass_file")" = "$(tree)" ]; then
