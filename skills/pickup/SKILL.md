@@ -7,7 +7,7 @@ description: >-
   "pick up where I left off", "resume", "what were we doing", "catch me up", "where were we", "what's left on this
   branch", "continue the last session", "load the handoff". Pair skill: handoff. Needs git and python3.
 argument-hint: "[project-slug] [--quick — orient from the handoff entry only] [--ask — orient, then wait even when nothing drifted]"
-allowed-tools: Bash(git status *), Bash(git log *), Bash(git fetch *), Bash(git merge-base *), Bash(git rev-parse *), Bash(git branch *), Bash(gh pr view *), Bash(python3 */handoff-*.py *), Bash(bash */handoff-fingerprint.sh*), Read, Glob, Grep, AskUserQuestion
+allowed-tools: Bash(git status *), Bash(git log *), Bash(git fetch *), Bash(git merge-base *), Bash(git rev-parse *), Bash(git branch --show-current), Bash(gh pr view *), Bash(python3 */handoff-*.py *), Bash(bash */handoff-fingerprint.sh*), Read, Glob, Grep, AskUserQuestion
 metadata:
   version: 3.1.0
 ---
@@ -24,14 +24,14 @@ The scripts live in the handoff skill: `../handoff/scripts/` relative to this fi
 
 ## Step 1 — find the pointer and select the entry
 
-If the user's instructions declare a root for generated files, take the pointer path from there. Otherwise resolve pointer, entry and handoff path in one call: `handoff-pointer.py locate [--slug <slug> | --branch <branch>]` (default branch: the current one). On success it prints three lines: `pointer <path> <format-line>`, `entry <slug> <fields…>`, and `handoff <repo-relative path> exists|MISSING read:<repo-root-joined path>`. Read files via the `read:` path. It keeps the `.context` symlink intact, where a realpath would collapse it to a target the Read tool may reject. Do not hand-roll the lookup with `ls`/`readlink`/`head`/`show`.
+If the user's instructions declare a root for generated files, take the pointer path from there. Otherwise resolve pointer, entry and handoff path in one call: `python3 <scripts>/handoff-pointer.py locate [--slug <slug> | --branch <branch>]` (default branch: the current one). On success it prints three lines: `pointer <path> <format-line>`, `entry <slug> <fields…>`, and `handoff <repo-relative path> exists|MISSING read:<repo-root-joined path>`. Read files via the `read:` path. It keeps the `.context` symlink intact, where a realpath would collapse it to a target the Read tool may reject. Do not hand-roll the lookup with `ls`/`readlink`/`head`/`show`.
 
 - Non-zero exit (no pointer) → say so and ask which project to pick up. Don't guess.
 - The format line is not `<!-- handoff-format: 2 -->` → follow `../handoff/references/migrate.md` §Pointer before continuing. It converts the file once, and the user runs nothing.
 - Pointer found but no `entry` line (no block for this slug or branch) → **stop**. The stderr names the slugs the pointer holds. Offer to pick one, open the project's handoff directly if its file exists, or run `/handoff` to write a fresh pointer. Do not audit the other blocks.
 - The `handoff` line says `MISSING` → the entry points at a file that is gone. Say so and offer to write a fresh pointer.
 
-Once a block is selected, run `handoff-pointer.py <HANDOFF.md> check --dead` **only if the block's `commits` is not `0`**. A `commits: 0` planning branch has nothing that could have merged. When the check runs, report dead blocks as `dead: <slug> (head in main)` and offer `handoff-pointer.py <HANDOFF.md> prune`. The user confirms before anything is removed. A dead *other* block is a one-line FYI.
+Once a block is selected, run `python3 <scripts>/handoff-pointer.py <HANDOFF.md> check --dead` **only if the block's `commits` is not `0`**. A `commits: 0` planning branch has nothing that could have merged. When the check runs, report dead blocks as `dead: <slug> (head in main)` and offer `handoff-pointer.py <HANDOFF.md> prune`. The user confirms before anything is removed. A dead *other* block is a one-line FYI.
 
 ## Step 2 — fingerprint check
 
