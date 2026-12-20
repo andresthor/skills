@@ -1,17 +1,18 @@
 // Exit 0 when the session sent a SendMessage (to argv[3], if given) after the last prompt it received.
 // Otherwise exit 2 while a background task it started (a shell, an agent, a Monitor) hasn't finished, else 1.
+// argv[4], if given, is when the session last resumed (epoch ms): tasks started before it died with the old process.
 // A prompt is a turn from a person or another session; tool results, task notifications, hook feedback
 // and compaction summaries don't count.
 import { readFileSync } from "node:fs";
 
-const [, , transcriptPath, to = ""] = process.argv;
+const [, , transcriptPath, to = "", resumedAt = "0"] = process.argv;
 
 const isPrompt = (entry) => {
 	if (entry.type !== "user") return false;
 	// Newer transcripts say who spoke: a person, or another session through SendMessage (stored as meta)
 	const kind = entry.origin?.kind;
-	// A subagent's hand-back is its result coming in, not someone waiting on a report
-	if (kind) return kind === "human" || (kind === "peer" && !entry.origin.handback);
+	// A message from the session's own subagent (senderTaskId), interim or hand-back, isn't someone waiting
+	if (kind) return kind === "human" || (kind === "peer" && !entry.origin.senderTaskId);
 	if (entry.isMeta || entry.isCompactSummary) return false;
 	const content = entry.message?.content;
 	const text =
@@ -63,7 +64,8 @@ const textOf = (content) =>
 					.join("\n")
 			: "";
 
-// What the harness says when a task starts in the background, and when it ends
+// What the harness says when a task starts in the background, matched only in tool results so a log or
+// transcript the agent reads in some other way doesn't start a task; and how a task ends
 const started = [
 	/Command running in background with ID: (\w+)/g,
 	/moved to the background \(ID: (\w+)\)/g,
@@ -75,7 +77,6 @@ const ended = [
 	/<task-id>(\w+)<\/task-id>(?:(?!<\/task-notification>)[\s\S])*?<status>\w+<\/status>/g,
 	/<task-id>(\w+)<\/task-id>(?:(?!<\/task-notification>)[\s\S])*?<event>\[Monitor expired/g,
 	/Successfully stopped task: (\w+)/g,
-	/"senderTaskId":"(\w+)"/g,
 ];
 // A task with no end in the transcript after this long is taken as lost, not running
 const staleMs = 6 * 60 * 60 * 1000;
@@ -95,12 +96,20 @@ for (const line of readFileSync(transcriptPath, "utf8").split("\n")) {
 	if (entry.type === "assistant") continue;
 	const at = Date.parse(entry.timestamp) || last;
 	last = Math.max(last, at);
-	if (entry.type === "user")
-		for (const re of started)
-			for (const m of textOf(entry.message?.content).matchAll(re))
-				running.set(m[1], at);
+	if (entry.type === "user" && Array.isArray(entry.message?.content))
+		for (const part of entry.message.content)
+			if (part?.type === "tool_result")
+				for (const re of started)
+					for (const m of textOf(part.content).matchAll(re))
+						running.set(m[1], at);
 	for (const re of ended)
 		for (const m of line.matchAll(re)) running.delete(m[1]);
+	// An interim message from a subagent carries the same id; only its hand-back ends it
+	if (entry.origin?.handback && entry.origin.senderTaskId)
+		running.delete(entry.origin.senderTaskId);
 }
-const busy = [...running.values()].some((at) => last - at < staleMs);
+const since = Number(resumedAt) || 0;
+const busy = [...running.values()].some(
+	(at) => at >= since && last - at < staleMs,
+);
 process.exit(reported ? 0 : busy ? 2 : 1);
