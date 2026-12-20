@@ -25,7 +25,7 @@ Find the repository before anything else, and never assume it is the directory t
 
 ## Your task
 
-Create a Conventional Commit for the current changes. Pushing is outside this skill: push per the repo's approval rules, and ask first where there are none.
+Create a Conventional Commit for the current changes. Pushing is outside this skill: push per the repo's approval rules.
 
 Classifying and describing the change well requires knowing the *actual* edits, not just the filenames `git status` lists. Get that knowledge the cheapest way that's accurate:
 
