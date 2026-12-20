@@ -93,15 +93,19 @@ With no code yet, skip the craft skill until the first real feature. Rules writt
 For repos where agents work unattended. Offer it after step 5; each part is tracked and goes through the repo's commit flow. Templates are in `templates/checks/`.
 
 - **`scripts/check.sh`** from `check.sh`: the fast checks a change must pass before it's done (lint, typecheck, the test files the branch touched), seconds to a couple of minutes. Take the commands from the gate and the package scripts; leave slow suites, browser tests and anything that needs a service to the PR gate, and say which you left out. It runs every check, lists what failed and exits 1 if anything did.
-- **Stop hook:** copy `check-on-stop.sh` and `reported.mjs` to `.claude/hooks/` and register it in the tracked `.claude/settings.json` (a repo with an unused-file checker such as knip lists `.claude/hooks/*.mjs` as an entry):
+- **Stop hook:** copy `check-on-stop.sh` and `reported.mjs` to `.claude/hooks/` and register it in the tracked `.claude/settings.json`, as the Stop hook and, with `--start`, as a SessionStart hook (a repo with an unused-file checker such as knip lists `.claude/hooks/*.mjs` as an entry):
 
   ```json
-  { "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-on-stop.sh\"" }] }] } }
+  { "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-on-stop.sh\" --start" }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/check-on-stop.sh\"" }] }] } }
   ```
 
+  - Updating a repo that has an older copy: replace both files and add the SessionStart entry in one commit. An older script ignores `--start` and would run its whole Stop logic at every session start.
   - It does nothing unless `HQ_DELEGATED=1`, a variable the agent launcher owns (as `HQ_STOP_LOG` and `HQ_REPORT_TO` below), so only sessions whose launcher sets that variable are affected; every other turn end costs one shell start.
-  - In a delegated session it runs `scripts/check.sh` in the session's working tree (a worktree included) at low priority (`heavy` when the machine has it, else `nice -n 10`). On failure it exits 2 with the last 60 lines on stderr, so the agent goes back to fix them. After 3 failed tries in a row it lets the session stop. A tree that already passed isn't checked again.
-  - It appends a line to `$HQ_STOP_LOG` (default `~/.local/state/agent-stops.log`) when it gives up, and when the session ends a turn without a `SendMessage` (to `$HQ_REPORT_TO`, if set) since its last prompt. Whoever runs the agents can watch that file.
+  - In a delegated session it runs `scripts/check.sh` in the session's working tree (a worktree included) at low priority (`heavy` when the machine has it, else `nice -n 10`). On failure it exits 2 with the last 60 lines on stderr, so the agent goes back to fix them. After 3 failed tries in the session it lets the agent stop, and doesn't send it back again. A tree that already passed isn't checked again.
+  - It skips the checks when the session changed nothing in the tree since its start (the `--start` hook records the tree at a fresh start; without that record, every stop checks), and when `HQ_NO_CHECK=1`, which the launcher sets for review and research agents.
+  - It appends a line to `$HQ_STOP_LOG` (default `~/.local/state/agent-stops.log`) when it gives up, and, once per session, when the session ends a turn without a `SendMessage` (to `$HQ_REPORT_TO`, if set) since its last prompt while no background task it started (a shell, an agent, a Monitor) still runs. Whoever runs the agents can watch that file.
   - Try it: a throwaway `HQ_DELEGATED=1 claude -p` in a scratch worktree with a check that fails first. The agent should be sent back once and stop after the check passes.
 - **Deny rules**, so an agent doesn't pass by editing the check with the Edit tool (Bash edits and the commands the check calls stay open, so the PR gate still runs it): `Edit(/.claude/hooks/**)`, `Edit(/.claude/settings*.json)` and `Edit(/scripts/check.sh)`. In the repo's `.claude/settings.json` they bind every session, people's included; to bind only delegated agents, have the launcher pass them in its own settings. Ask which.
 - **`REVIEW.md`** at the repo root from `REVIEW.md`: what failure means here, the areas that broke before, and at most five nits. Reviewers read it from the default branch, so a PR can't change its own rules. Fill it from the repo's past review findings; ask the owner for the worst-case line.
